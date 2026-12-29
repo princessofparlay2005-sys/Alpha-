@@ -1,0 +1,159 @@
+{
+  "entities": {
+    "GameRun": {
+      "title": "GameRun",
+      "description": "A single playthrough of Sacred Scales tracking pantheon, chapter progression, moral world fate, combat stats, and active battle state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who owns this run."
+        },
+        "pantheonId": {
+          "type": "string",
+          "enum": ["NATIVE_SKY", "NORSE_TWILIGHT", "OLYMPIAN_DAWN", "COVENANT_CHOIR"],
+          "description": "Selected starting pantheon identifier."
+        },
+        "chapterIndex": {
+          "type": "integer",
+          "description": "Current chapter index (0 through 5)."
+        },
+        "nodeId": {
+          "type": "string",
+          "description": "Current story or battle node identifier."
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["STORY", "BATTLE", "ENDING"],
+          "description": "Current phase of the run."
+        },
+        "worldFate": {
+          "type": "integer",
+          "description": "World fate balance from -100 (ruin) to 100 (golden dawn)."
+        },
+        "hp": { "type": "integer" },
+        "maxHp": { "type": "integer" },
+        "faith": { "type": "integer" },
+        "maxFaith": { "type": "integer" },
+        "mana": { "type": "integer" },
+        "maxMana": { "type": "integer" },
+        "scriptureBonus": { "type": "integer" },
+        "magicBonus": { "type": "integer" },
+        "battlesWon": { "type": "integer" },
+        "battlesLost": { "type": "integer" },
+        "scriptureUses": { "type": "integer" },
+        "magicUses": { "type": "integer" },
+        "goodChoices": { "type": "integer" },
+        "darkChoices": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "VICTORY", "DEFEAT"]
+        },
+        "endingId": {
+          "type": "string",
+          "description": "Optional identifier for the reached ending."
+        },
+        "lastChoiceSummary": {
+          "type": "string",
+          "description": "Optional summary of the most recent narrative choice."
+        },
+        "enemyId": {
+          "type": "string",
+          "description": "Optional current battle adversary ID."
+        },
+        "enemyHp": { "type": "integer" },
+        "enemyShield": { "type": "integer" },
+        "turnNumber": { "type": "integer" },
+        "dilemmaUsed": { "type": "boolean" },
+        "signatureCooldown": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on mutation via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "pantheonId",
+        "chapterIndex",
+        "nodeId",
+        "phase",
+        "worldFate",
+        "hp",
+        "maxHp",
+        "faith",
+        "maxFaith",
+        "mana",
+        "maxMana",
+        "scriptureBonus",
+        "magicBonus",
+        "battlesWon",
+        "battlesLost",
+        "scriptureUses",
+        "magicUses",
+        "goodChoices",
+        "darkChoices",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChronicleEntry": {
+      "title": "ChronicleEntry",
+      "description": "An immutable historical log entry recording a player's moral choice, battle outcome, or unlocked ending.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "runId": { "type": "string" },
+        "pantheonId": {
+          "type": "string",
+          "enum": ["NATIVE_SKY", "NORSE_TWILIGHT", "OLYMPIAN_DAWN", "COVENANT_CHOIR"]
+        },
+        "entryType": {
+          "type": "string",
+          "enum": ["CHOICE", "BATTLE_WIN", "BATTLE_LOSS", "ENDING"]
+        },
+        "chapterLabel": { "type": "string" },
+        "title": { "type": "string" },
+        "detail": { "type": "string" },
+        "fateDelta": { "type": "integer" },
+        "pathTag": {
+          "type": "string",
+          "enum": ["LIGHT", "SHADOW", "SCRIPTURE", "MAGIC", "NEUTRAL"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "runId",
+        "pantheonId",
+        "entryType",
+        "chapterLabel",
+        "title",
+        "detail",
+        "fateDelta",
+        "pathTag",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/runs/{runId}": {
+      "schema": { "$ref": "#/entities/GameRun" },
+      "description": "Per-user saved playthroughs and active battle snapshots for Sacred Scales."
+    },
+    "/users/{userId}/chronicle/{entryId}": {
+      "schema": { "$ref": "#/entities/ChronicleEntry" },
+      "description": "Per-user append-only chronicle of choices, battles, and unlocked endings."
+    }
+  }
+}

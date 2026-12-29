@@ -1,0 +1,6 @@
+{
+  "name": "Sacred Scales",
+  "description": "A mythic text-based choice and battle game where you choose a pantheon, wield scripture or magic against Egyptian foes and the Devil, and tip the fate of the world.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

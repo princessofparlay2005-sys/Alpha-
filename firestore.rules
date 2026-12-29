@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPantheon(value) {
+      return value in ['NATIVE_SKY', 'NORSE_TWILIGHT', 'OLYMPIAN_DAWN', 'COVENANT_CHOIR'];
+    }
+
+    function isValidPhase(value) {
+      return value in ['STORY', 'BATTLE', 'ENDING'];
+    }
+
+    function isValidRunStatus(value) {
+      return value in ['ACTIVE', 'VICTORY', 'DEFEAT'];
+    }
+
+    function isValidEntryType(value) {
+      return value in ['CHOICE', 'BATTLE_WIN', 'BATTLE_LOSS', 'ENDING'];
+    }
+
+    function isValidPathTag(value) {
+      return value in ['LIGHT', 'SHADOW', 'SCRIPTURE', 'MAGIC', 'NEUTRAL'];
+    }
+
+    function isBoundedInt(value, minVal, maxVal) {
+      return value is int && value >= minVal && value <= maxVal;
+    }
+
+    function isValidGameRun(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'pantheonId', 'chapterIndex', 'nodeId', 'phase', 'worldFate',
+               'hp', 'maxHp', 'faith', 'maxFaith', 'mana', 'maxMana',
+               'scriptureBonus', 'magicBonus', 'battlesWon', 'battlesLost',
+               'scriptureUses', 'magicUses', 'goodChoices', 'darkChoices',
+               'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'pantheonId', 'chapterIndex', 'nodeId', 'phase', 'worldFate',
+               'hp', 'maxHp', 'faith', 'maxFaith', 'mana', 'maxMana',
+               'scriptureBonus', 'magicBonus', 'battlesWon', 'battlesLost',
+               'scriptureUses', 'magicUses', 'goodChoices', 'darkChoices',
+               'status', 'endingId', 'lastChoiceSummary',
+               'enemyId', 'enemyHp', 'enemyShield', 'turnNumber', 'dilemmaUsed', 'signatureCooldown',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId &&
+             isValidPantheon(data.pantheonId) &&
+             isBoundedInt(data.chapterIndex, 0, 10) &&
+             data.nodeId is string && data.nodeId.size() >= 1 && data.nodeId.size() <= 80 &&
+             isValidPhase(data.phase) &&
+             isBoundedInt(data.worldFate, -100, 100) &&
+             isBoundedInt(data.hp, 0, 300) &&
+             isBoundedInt(data.maxHp, 1, 300) &&
+             isBoundedInt(data.faith, 0, 200) &&
+             isBoundedInt(data.maxFaith, 1, 200) &&
+             isBoundedInt(data.mana, 0, 200) &&
+             isBoundedInt(data.maxMana, 1, 200) &&
+             isBoundedInt(data.scriptureBonus, 0, 100) &&
+             isBoundedInt(data.magicBonus, 0, 100) &&
+             isBoundedInt(data.battlesWon, 0, 20) &&
+             isBoundedInt(data.battlesLost, 0, 20) &&
+             isBoundedInt(data.scriptureUses, 0, 500) &&
+             isBoundedInt(data.magicUses, 0, 500) &&
+             isBoundedInt(data.goodChoices, 0, 50) &&
+             isBoundedInt(data.darkChoices, 0, 50) &&
+             isValidRunStatus(data.status) &&
+             (!('endingId' in data) || (data.endingId is string && data.endingId.size() <= 60)) &&
+             (!('lastChoiceSummary' in data) || (data.lastChoiceSummary is string && data.lastChoiceSummary.size() <= 240)) &&
+             (!('enemyId' in data) || (data.enemyId is string && data.enemyId.size() <= 60)) &&
+             (!('enemyHp' in data) || isBoundedInt(data.enemyHp, 0, 500)) &&
+             (!('enemyShield' in data) || isBoundedInt(data.enemyShield, 0, 200)) &&
+             (!('turnNumber' in data) || isBoundedInt(data.turnNumber, 0, 200)) &&
+             (!('dilemmaUsed' in data) || data.dilemmaUsed is bool) &&
+             (!('signatureCooldown' in data) || isBoundedInt(data.signatureCooldown, 0, 10)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChronicleEntry(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'runId', 'pantheonId', 'entryType',
+               'chapterLabel', 'title', 'detail', 'fateDelta', 'pathTag', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'runId', 'pantheonId', 'entryType',
+               'chapterLabel', 'title', 'detail', 'fateDelta', 'pathTag', 'createdAt'
+             ]) &&
+             data.userId is string && data.userId == userId &&
+             isValidId(data.runId) &&
+             isValidPantheon(data.pantheonId) &&
+             isValidEntryType(data.entryType) &&
+             data.chapterLabel is string && data.chapterLabel.size() >= 1 && data.chapterLabel.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 400 &&
+             isBoundedInt(data.fateDelta, -100, 100) &&
+             isValidPathTag(data.pathTag) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/runs/{runId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(runId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(runId) &&
+                       isValidGameRun(incoming(), userId) &&
+                       incoming().status == 'ACTIVE';
+
+      allow update: if isOwner(userId) &&
+                       isValidId(runId) &&
+                       isValidGameRun(incoming(), userId) &&
+                       existing().status == 'ACTIVE' &&
+                       incoming().userId == existing().userId &&
+                       incoming().pantheonId == existing().pantheonId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'chapterIndex', 'nodeId', 'phase', 'worldFate',
+                         'hp', 'maxHp', 'faith', 'maxFaith', 'mana', 'maxMana',
+                         'scriptureBonus', 'magicBonus', 'battlesWon', 'battlesLost',
+                         'scriptureUses', 'magicUses', 'goodChoices', 'darkChoices',
+                         'status', 'endingId', 'lastChoiceSummary',
+                         'enemyId', 'enemyHp', 'enemyShield', 'turnNumber', 'dilemmaUsed', 'signatureCooldown',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(runId);
+    }
+
+    match /users/{userId}/chronicle/{entryId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(entryId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       isValidChronicleEntry(incoming(), userId);
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+  }
+}
